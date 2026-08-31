@@ -1,0 +1,128 @@
+clc
+clear
+close all
+
+% 1. Pedir las dimensiones de la caja
+altura = input('Introduce la altura de la caja [m]: ');
+anchura = input('Introduce la anchura de la caja [m]: ');
+profundidad = input('Introduce la profundidad de la caja [m]: ');
+
+% 2. Pedir parámetros de rotación
+eje = input('¿Sobre qué eje quieres rotar? (X, Y o Z): ', 's');
+angulo_deg = input('Introduce el ángulo de rotación [grados]: ');
+
+th = deg2rad(angulo_deg);
+
+% 3. Matriz de rotación según el eje seleccionado
+switch upper(eje)
+    case 'X'
+        R = [1 0 0;
+             0 cos(th) -sin(th);
+             0 sin(th)  cos(th)];
+    case 'Y'
+        R = [cos(th) 0 sin(th);
+             0 1 0;
+             -sin(th) 0 cos(th)];
+    case 'Z'
+        R = [cos(th) -sin(th) 0;
+             sin(th)  cos(th) 0;
+             0 0 1];
+    otherwise
+        error('Eje no válido. Debe ser X, Y o Z.');
+end
+
+% 4. Coordenadas de los 8 vértices originales (Matriz 3x8)
+P_orig = [0 anchura anchura 0 0 anchura anchura 0;
+          0 0 profundidad profundidad 0 0 profundidad profundidad;
+          0 0 0 0 altura altura altura altura];
+
+x_orig = P_orig(1, :);
+y_orig = P_orig(2, :);
+z_orig = P_orig(3, :);
+
+% 5. Aplicar la rotación
+P_rot = R * P_orig;
+
+x_rot = P_rot(1, :);
+y_rot = P_rot(2, :);
+z_rot = P_rot(3, :);
+
+% 6. Definición de Aristas y Caras
+aristas = [
+    1 2; 2 3; 3 4; 4 1; % Base inferior
+    5 6; 6 7; 7 8; 8 5; % Base superior
+    1 5; 2 6; 3 7; 4 8  % Columnas verticales
+];
+
+caras = [
+    1 2 3 4;   % Abajo
+    5 6 7 8;   % Arriba
+    1 2 6 5;   % Frente
+    4 3 7 8;   % Atrás
+    1 4 8 5;   % Izquierda
+    2 3 7 6    % Derecha
+];
+
+% Definición del color morado RGB: [0.5, 0, 0.5]
+color_morado = [0.5 0 0.5];
+
+% 7. Preparar la escena gráfica
+figure
+hold on
+grid on
+axis equal
+view(3)
+xlabel('Eje X (Anchura) [m]')
+ylabel('Eje Y (Profundidad) [m]')
+zlabel('Eje Z (Altura) [m]')
+title(['Caja Inicial (Negro) vs. Caja Rotada (Morado - ' num2str(angulo_deg) '° Eje ' upper(eje) ')'])
+
+% Fijar los límites para mantener la escala visual
+max_dim = max([anchura, profundidad, altura]) * 1.8;
+axis([-max_dim max_dim -max_dim max_dim -max_dim max_dim]);
+
+% --- PASO 1: FIGURA INICIAL COMPLETA (NEGRO) ---
+% A. Dibuja las aristas en negro continuo
+for i = 1:size(aristas, 1)
+    p1 = aristas(i, 1);
+    p2 = aristas(i, 2);
+    plot3([x_orig(p1) x_orig(p2)], [y_orig(p1) y_orig(p2)], [z_orig(p1) z_orig(p2)], ...
+          'k-', 'LineWidth', 1.5);
+end
+% B. Dibuja los vértices en negro
+scatter3(x_orig, y_orig, z_orig, 60, 'k', 'filled');
+drawnow;
+pause(0.5);
+
+% --- PASO 2: ANIMACIÓN DE LA FIGURA ROTADA (MORADO) ---
+% A. Dibujar Puntos/Vértices rotados (Morado)
+for i = 1:8
+    scatter3(x_rot(i), y_rot(i), z_rot(i), 80, color_morado, 'filled');
+    drawnow;
+    pause(0.2);
+end
+
+% B. Dibujar Aristas rotadas (Morado)
+for i = 1:size(aristas, 1)
+    p1 = aristas(i, 1);
+    p2 = aristas(i, 2);
+    
+    plot3([x_rot(p1) x_rot(p2)], [y_rot(p1) y_rot(p2)], [z_rot(p1) z_rot(p2)], ...
+          'Color', color_morado, 'LineWidth', 2);
+    drawnow;
+    pause(0.15);
+end
+
+% C. Rellenar las Caras de la figura rotada (Morado translúcido)
+for i = 1:size(caras, 1)
+    patch('Vertices', [x_rot' y_rot' z_rot'], ...
+        'Faces', caras(i, :), ...
+        'FaceColor', color_morado, ...
+        'EdgeColor', color_morado, ...
+        'FaceAlpha', 0.4, ... % Transparencia para ver el esqueleto interno
+        'LineWidth', 1.5);
+    drawnow;
+    pause(0.3);
+end
+
+hold off
